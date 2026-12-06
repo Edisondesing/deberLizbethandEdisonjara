@@ -1,0 +1,112 @@
+:root {
+  --fondo: #070816;
+  --cian: #22e3ff;
+  --violeta: #8b5cff;
+  --magenta: #ff4fd8;
+  --texto: #e8ecff;
+  --texto-suave: #a9b0d6;
+  --panel: rgba(14, 16, 40, 0.62);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: "Manrope", system-ui, sans-serif;
+}
+
+#lienzo {
+  position: fixed;
+  inset: 0;
+  display: block;
+  touch-action: none; /* evita que el dedo haga scroll sobre el lienzo */
+  cursor: crosshair;
+}
+
+.panel {
+  position: fixed;
+  z-index: 2;
+  padding: 18px 20px;
+  background: var(--panel);
+  border: 1px solid rgba(139, 92, 255, 0.35);
+  border-radius: 14px;
+  backdrop-filter: blur(8px);
+  pointer-events: none; /* el panel no bloquea el mouse sobre el lienzo */
+}
+
+.panel-titulo {
+  top: 20px;
+  left: 20px;
+  max-width: 340px;
+}
+
+h1 {
+  font-family: "Unbounded", sans-serif;
+  font-weight: 700;
+  font-size: 1.7rem;
+  line-height: 1.1;
+  margin-bottom: 10px;
+  background: linear-gradient(90deg, var(--cian), var(--violeta), var(--magenta));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.panel-titulo p {
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--texto-suave);
+}
+
+.panel-control {
+  bottom: 20px;
+  left: 20px;
+  max-width: 340px;
+}
+
+#info {
+  font-weight: 600;
+  margin-bottom: 12px;
+  font-size: 0.95rem;
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  pointer-events: auto; /* los botones sí reciben clics */
+}
+
+button {
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--texto);
+  background: rgba(34, 227, 255, 0.08);
+  border: 1px solid var(--cian);
+  border-radius: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s;
+}
+
+button:hover { background: rgba(34, 227, 255, 0.22); }
+button:active { transform: scale(0.96); }
+button:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; }
+
+.ayuda {
+  margin-top: 12px;
+  font-size: 0.78rem;
+  color: var(--texto-suave);
+}
+
+@media (max-width: 600px) {
+  .panel-titulo { max-width: calc(100% - 40px); padding: 14px 16px; }
+  h1 { font-size: 1.3rem; }
+  .panel-titulo p { font-size: 0.8rem; }
+  .panel-control { right: 20px; max-width: none; }
+  .ayuda { display: none; }
+}

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Órbita Viva · Creative Motion Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="lienzo"></canvas>
+  <audio id="musica" src="musica.mp3/Goth (Slowed + Reverb).mp3" loop preload="auto"></audio>
+u
+  <header class="panel panel-titulo">
+    <h1>Órbita Viva</h1>
+    <p>Un pequeño universo digital donde planetas y meteoritos rebotan en los bordes de la pantalla. Mueve el cursor para alterar su trayectoria y haz clic para crear nuevos mundos.</p>
+  </header>
+
+  <aside class="panel panel-control">
+    <p id="info">Planetas: 0 · Cursor: atrae</p>
+    <div class="botones">
+      <button id="btnModo" type="button">Atraer / repeler</button>
+      <button id="btnPausa" type="button">Pausar</button>
+      <button id="btnReiniciar" type="button">Reiniciar</button>
+      <button id="btnMusica" type="button">Música: apagada</button>
+    </div>
+    <p class="ayuda">Teclado: Espacio pausa · G cambia el modo · R reinicia · M música</p>
+  </aside>
+
+  <script src="script.js"></script>
+</body>
+</html>
