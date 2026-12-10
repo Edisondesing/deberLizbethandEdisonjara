@@ -1,8 +1,7 @@
 /* ============================================================
    ÓRBITA VIVA · Creative Motion Lab
-   Planetas + efectos de sonido
-   Compatible con móvil, tablet y escritorio
-   Mantener presionado = nota sostenida
+   Música en streaming (sin descargar en el dispositivo)
+   Planetas + efectos · Compatible móvil / tablet / PC
    ============================================================ */
 
 const canvas = document.getElementById("lienzo");
@@ -84,7 +83,6 @@ function reaccionar(p) {
 function sonarPlaneta(nuevo) {
   iniciarNotaSostenida(nuevo);
   reaccionar(nuevo);
-
   for (let i = 0; i < planetas.length; i++) {
     const p = planetas[i];
     if (p !== nuevo) {
@@ -100,7 +98,6 @@ function iniciar() {
   estrellas = [];
   ondas = [];
   soltarNota();
-
   for (let i = 0; i < 5; i++) {
     crearPlaneta(aleatorio(80, ancho - 80), aleatorio(80, alto - 80));
   }
@@ -118,10 +115,8 @@ function iniciar() {
 
 function actualizar() {
   tiempo++;
-
   for (let i = 0; i < planetas.length; i++) {
     const p = planetas[i];
-
     if (mouse.activo) {
       const dx = mouse.x - p.x;
       const dy = mouse.y - p.y;
@@ -133,16 +128,13 @@ function actualizar() {
         p.vy += (dy / dist) * fuerza * signo;
       }
     }
-
     const rapidez = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
     if (rapidez > 5) {
       p.vx = (p.vx / rapidez) * 5;
       p.vy = (p.vy / rapidez) * 5;
     }
-
     p.x += p.vx;
     p.y += p.vy;
-
     if (p.x - p.r < 0) {
       p.x = p.r; p.vx *= -1; p.hue += 35; crearOnda(0, p.y, p.hue);
     } else if (p.x + p.r > ancho) {
@@ -153,11 +145,9 @@ function actualizar() {
     } else if (p.y + p.r > alto) {
       p.y = alto - p.r; p.vy *= -1; p.hue += 35; crearOnda(p.x, alto, p.hue);
     }
-
     p.fase += 0.05;
     p.angulo += p.giro;
   }
-
   for (let i = 0; i < meteoritos.length; i++) {
     const m = meteoritos[i];
     m.x += m.vx;
@@ -174,7 +164,6 @@ function actualizarOndas() {
     if (p.espera >= 0) p.espera--;
     p.impulso *= 0.92;
   }
-
   for (let i = ondas.length - 1; i >= 0; i--) {
     ondas[i].r += 2.5;
     ondas[i].alfa -= 0.02;
@@ -195,24 +184,20 @@ function dibujarEstrellas() {
 
 function dibujarPlaneta(p) {
   const radio = p.r + Math.sin(p.fase) * p.r * 0.08 + p.impulso * p.r * 0.3;
-
   ctx.save();
   ctx.shadowBlur = 28 + p.impulso * 30;
   ctx.shadowColor = "hsla(" + p.hue + ", 100%, 60%, 0.7)";
-
   const grad = ctx.createRadialGradient(
     p.x - radio * 0.35, p.y - radio * 0.35, radio * 0.1,
     p.x, p.y, radio
   );
   grad.addColorStop(0, "hsl(" + p.hue + ", 90%, 78%)");
   grad.addColorStop(1, "hsl(" + (p.hue + 40) + ", 80%, 28%)");
-
   ctx.fillStyle = grad;
   ctx.beginPath();
   ctx.arc(p.x, p.y, radio, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
-
   if (p.anillo) {
     ctx.save();
     ctx.translate(p.x, p.y);
@@ -231,11 +216,9 @@ function dibujarMeteorito(m) {
   const largo = 14;
   const colaX = m.x - m.vx * largo;
   const colaY = m.y - m.vy * largo;
-
   const grad = ctx.createLinearGradient(m.x, m.y, colaX, colaY);
   grad.addColorStop(0, "hsla(" + m.hue + ", 100%, 85%, 0.95)");
   grad.addColorStop(1, "hsla(" + m.hue + ", 100%, 60%, 0)");
-
   ctx.strokeStyle = grad;
   ctx.lineWidth = m.r;
   ctx.lineCap = "round";
@@ -267,7 +250,6 @@ function dibujarCursor() {
 function dibujar() {
   ctx.fillStyle = "rgba(7, 8, 22, 0.28)";
   ctx.fillRect(0, 0, ancho, alto);
-
   dibujarEstrellas();
   for (let i = 0; i < ondas.length; i++) dibujarOnda(ondas[i]);
   for (let i = 0; i < meteoritos.length; i++) dibujarMeteorito(meteoritos[i]);
@@ -288,7 +270,6 @@ const btnPausa = document.getElementById("btnPausa");
 const btnReiniciar = document.getElementById("btnReiniciar");
 const btnToggleUI = document.getElementById("btnToggleUI");
 const ui = document.getElementById("ui");
-
 let uiVisible = true;
 
 function actualizarInfo() {
@@ -342,11 +323,9 @@ canvas.addEventListener("pointerdown", function (e) {
   e.preventDefault();
   canvas.setPointerCapture(e.pointerId);
   prepararAudio();
-
   mouse.x = e.clientX;
   mouse.y = e.clientY;
   mouse.activo = true;
-
   const nuevo = crearPlaneta(e.clientX, e.clientY);
   sonarPlaneta(nuevo);
   actualizarInfo();
@@ -365,7 +344,6 @@ canvas.addEventListener("pointercancel", function (e) {
 document.addEventListener("keydown", function (e) {
   const etiqueta = e.target && e.target.tagName;
   if (etiqueta === "SELECT" || etiqueta === "INPUT") return;
-
   if (e.code === "Space") {
     e.preventDefault();
     alternarPausa();
@@ -384,22 +362,53 @@ btnModo.addEventListener("click", cambiarModo);
 btnPausa.addEventListener("click", alternarPausa);
 btnReiniciar.addEventListener("click", iniciar);
 
+/* ========== MÚSICA EN STREAMING (internet) ========== */
 const musica = document.getElementById("musica");
 const btnMusica = document.getElementById("btnMusica");
 let musicaActiva = false;
+
+// Ruta base: usa la URL de la página (GitHub Pages) → streaming, no descarga en el dispositivo
+function urlMusica(nombreArchivo) {
+  // Ruta relativa: funciona en GitHub Pages y en local
+  return "musica.mp3/" + encodeURIComponent(nombreArchivo).replace(/%2F/g, "/");
+}
+
+const CARPETA = "musica.mp3/";
+const CANCIONES = [
+  { nombre: "Funeral · Rex Mater", archivo: "Funeral - Rex Mater.mp3" },
+  { nombre: "Goth (Slowed + Reverb)", archivo: "Goth (Slowed + Reverb).mp3" },
+  { nombre: "Franz Ferdinand · Take Me Out", archivo: "Franz Ferdinand - Take Me Out (Video) (1).mp3" }
+];
+
+function cargarCancion(indice) {
+  const c = CANCIONES[indice];
+  if (!c) return;
+  musica.src = urlMusica(c.archivo);
+  musica.load(); // fuerza la carga por streaming
+}
+
+// Cargar la primera canción al iniciar
+cargarCancion(0);
 
 function alternarMusica() {
   prepararAudio();
   musicaActiva = !musicaActiva;
 
   if (musicaActiva) {
-    musica.play().then(function () {
-      btnMusica.textContent = "Música: encendida";
-    }).catch(function () {
-      musicaActiva = false;
-      btnMusica.textContent = "Música: apagada";
-      info.textContent = "Toca la pantalla y vuelve a activar la música";
-    });
+    // Si aún no hay src, cargamos la canción elegida
+    if (!musica.src || musica.src === window.location.href) {
+      cargarCancion(selCancion ? Number(selCancion.value) : 0);
+    }
+    const playPromise = musica.play();
+    if (playPromise !== undefined) {
+      playPromise.then(function () {
+        btnMusica.textContent = "Música: encendida";
+      }).catch(function () {
+        musicaActiva = false;
+        btnMusica.textContent = "Música: apagada";
+        info.textContent = "Toca la pantalla y vuelve a pulsar Música";
+      });
+    }
   } else {
     musica.pause();
     btnMusica.textContent = "Música: apagada";
@@ -408,6 +417,17 @@ function alternarMusica() {
 
 btnMusica.addEventListener("click", alternarMusica);
 
+musica.addEventListener("error", function () {
+  musicaActiva = false;
+  btnMusica.textContent = "Música: apagada";
+  info.textContent = "No se pudo cargar la canción por internet. Revisa la carpeta musica.mp3 en GitHub.";
+});
+
+musica.addEventListener("playing", function () {
+  btnMusica.textContent = "Música: encendida";
+});
+
+/* ========== EFECTOS DE SONIDO (Web Audio) ========== */
 const TONICA = 261.63;
 const ESCALA = [0, 2, 5, 7, 10, 12, 14, 17, 19, 22, 24];
 const PULSO = 60 / 147.5;
@@ -464,10 +484,7 @@ function prepararAudio() {
     repeticion.connect(salidaSeca);
     repeticion.connect(salidaReverb);
   }
-
-  if (audioCtx.state === "suspended") {
-    audioCtx.resume();
-  }
+  if (audioCtx.state === "suspended") audioCtx.resume();
   return true;
 }
 
@@ -508,22 +525,18 @@ function iniciarNotaSostenida(p) {
     const base = p.nota / 2;
     const entrada = audioCtx.createGain();
     entrada.gain.value = 0.5;
-
     const distorsion = audioCtx.createWaveShaper();
     distorsion.curve = CURVA_DISTORSION;
     distorsion.oversample = "4x";
-
     const graves = audioCtx.createBiquadFilter();
     graves.type = "highpass";
     graves.frequency.value = 90;
     const agudos = audioCtx.createBiquadFilter();
     agudos.type = "lowpass";
     agudos.frequency.value = 3200;
-
     gananciaPrincipal = audioCtx.createGain();
     gananciaPrincipal.gain.setValueAtTime(0.0001, inicio);
     gananciaPrincipal.gain.exponentialRampToValueAtTime(0.45, inicio + 0.01);
-
     [1, 1.4983, 2].forEach(function (multiplo, i) {
       const cuerda = audioCtx.createOscillator();
       cuerda.type = "sawtooth";
@@ -533,7 +546,6 @@ function iniciarNotaSostenida(p) {
       cuerda.start(inicio);
       osciladores.push(cuerda);
     });
-
     entrada.connect(distorsion);
     distorsion.connect(graves);
     graves.connect(agudos);
@@ -542,11 +554,9 @@ function iniciarNotaSostenida(p) {
     const filtro = audioCtx.createBiquadFilter();
     filtro.type = "lowpass";
     filtro.frequency.setValueAtTime(p.nota * 6, inicio);
-
     gananciaPrincipal = audioCtx.createGain();
     gananciaPrincipal.gain.setValueAtTime(0.0001, inicio);
     gananciaPrincipal.gain.exponentialRampToValueAtTime(0.9, inicio + 0.05);
-
     const voces = [
       ["triangle", 1, -7, 0.25],
       ["triangle", 1, 7, 0.25],
@@ -568,29 +578,19 @@ function iniciarNotaSostenida(p) {
   }
 
   conectarSalida(gananciaPrincipal, p.x);
-
-  notaActiva = {
-    gain: gananciaPrincipal,
-    osciladores,
-    startTime: inicio,
-    planeta: p
-  };
+  notaActiva = { gain: gananciaPrincipal, osciladores, startTime: inicio, planeta: p };
 }
 
 function soltarNota() {
   if (!notaActiva || !audioCtx) return;
-
   const ahora = audioCtx.currentTime;
   const g = notaActiva.gain;
-
   g.gain.cancelScheduledValues(ahora);
   g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), ahora);
   g.gain.exponentialRampToValueAtTime(0.0001, ahora + 0.35);
-
   notaActiva.osciladores.forEach(osc => {
     try { osc.stop(ahora + 0.4); } catch (_) {}
   });
-
   notaActiva = null;
 }
 
@@ -598,6 +598,8 @@ const btnVolumen = document.getElementById("btnVolumen");
 const menuVolumen = document.getElementById("menuVolumen");
 const volMusica = document.getElementById("volMusica");
 const volEfectos = document.getElementById("volEfectos");
+const selCancion = document.getElementById("selCancion");
+const selEfecto = document.getElementById("selEfecto");
 
 btnVolumen.addEventListener("click", function () {
   menuVolumen.hidden = !menuVolumen.hidden;
@@ -620,16 +622,6 @@ volEfectos.addEventListener("input", ajustarVolumenEfectos);
 ajustarVolumenMusica();
 ajustarVolumenEfectos();
 
-const CARPETA = "musica.mp3/";
-const CANCIONES = [
-  { nombre: "Funeral · Rex Mater", archivo: "Funeral - Rex Mater.mp3" },
-  { nombre: "Goth (Slowed + Reverb)", archivo: "Goth (Slowed + Reverb).mp3" },
-  { nombre: "Franz Ferdinand · Take Me Out", archivo: "Franz Ferdinand - Take Me Out (Video) (1).mp3" }
-];
-
-const selCancion = document.getElementById("selCancion");
-const selEfecto = document.getElementById("selEfecto");
-
 CANCIONES.forEach(function (cancion, i) {
   const opcion = document.createElement("option");
   opcion.value = i;
@@ -638,24 +630,16 @@ CANCIONES.forEach(function (cancion, i) {
 });
 
 selCancion.addEventListener("change", function () {
-  const nombreArchivo = CANCIONES[selCancion.value].archivo;
-  musica.src = CARPETA + encodeURIComponent(nombreArchivo).replace(/%2F/g, "/");
+  cargarCancion(Number(selCancion.value));
   if (musicaActiva) {
     musica.play().catch(function () {});
   }
 });
 
-musica.addEventListener("error", function () {
-  musicaActiva = false;
-  btnMusica.textContent = "Música: apagada";
-  info.textContent = "No se encontró la canción. Revisa el nombre del archivo.";
-});
-
 selEfecto.addEventListener("change", function () {
   efectoActual = selEfecto.value;
   if (prepararAudio()) {
-    const p = { nota: TONICA, x: ancho / 2 };
-    iniciarNotaSostenida(p);
+    iniciarNotaSostenida({ nota: TONICA, x: ancho / 2 });
     setTimeout(soltarNota, 600);
   }
 });
