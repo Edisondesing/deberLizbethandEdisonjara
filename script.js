@@ -2,6 +2,7 @@
    ÓRBITA VIVA · Creative Motion Lab
    Compatible con móvil / tablet / escritorio
    Mantener presionado = nota sostenida
+   Botón para ocultar / mostrar menú
    ============================================================ */
 
 // ---------- 1. Lienzo ----------
@@ -35,7 +36,7 @@ let modoAtraer = true;
 let mouse = { x: 0, y: 0, activo: false };
 
 // Control de notas sostenidas
-let notaActiva = null; // { gain, osciladores, startTime, planeta }
+let notaActiva = null;
 
 function aleatorio(min, max) {
   return Math.random() * (max - min) + min;
@@ -103,7 +104,7 @@ function iniciar() {
   meteoritos = [];
   estrellas = [];
   ondas = [];
-  soltarNota(); // por si había una nota activa
+  soltarNota();
 
   for (let i = 0; i < 5; i++) {
     crearPlaneta(aleatorio(80, ancho - 80), aleatorio(80, alto - 80));
@@ -294,6 +295,10 @@ const info = document.getElementById("info");
 const btnModo = document.getElementById("btnModo");
 const btnPausa = document.getElementById("btnPausa");
 const btnReiniciar = document.getElementById("btnReiniciar");
+const btnToggleUI = document.getElementById("btnToggleUI");
+const ui = document.getElementById("ui");
+
+let uiVisible = true;
 
 function actualizarInfo() {
   const modo = modoAtraer ? "atrae" : "repele";
@@ -310,6 +315,28 @@ function alternarPausa() {
   btnPausa.textContent = pausa ? "Reanudar" : "Pausar";
 }
 
+function alternarUI() {
+  uiVisible = !uiVisible;
+  if (uiVisible) {
+    ui.classList.remove("ui-oculta");
+    ui.classList.add("ui-visible");
+    btnToggleUI.classList.remove("ui-oculta");
+    btnToggleUI.setAttribute("aria-label", "Ocultar menú");
+    btnToggleUI.title = "Ocultar menú";
+  } else {
+    ui.classList.remove("ui-visible");
+    ui.classList.add("ui-oculta");
+    btnToggleUI.classList.add("ui-oculta");
+    btnToggleUI.setAttribute("aria-label", "Mostrar menú");
+    btnToggleUI.title = "Mostrar menú";
+  }
+}
+
+btnToggleUI.addEventListener("click", function (e) {
+  e.stopPropagation();
+  alternarUI();
+});
+
 // Pointer events (cubre mouse + touch + stylus)
 canvas.addEventListener("pointermove", function (e) {
   mouse.x = e.clientX;
@@ -323,7 +350,6 @@ canvas.addEventListener("pointerleave", function () {
 });
 
 canvas.addEventListener("pointerdown", function (e) {
-  // Evitar gestos del navegador
   e.preventDefault();
   canvas.setPointerCapture(e.pointerId);
 
@@ -360,6 +386,8 @@ document.addEventListener("keydown", function (e) {
     iniciar();
   } else if (e.key === "m" || e.key === "M") {
     alternarMusica();
+  } else if (e.key === "h" || e.key === "H") {
+    alternarUI(); // H = Hide / mostrar menú
   }
 });
 
@@ -475,7 +503,7 @@ for (let i = 0; i < 1024; i++) {
 // ====== NOTA SOSTENIDA ======
 function iniciarNotaSostenida(p) {
   if (!prepararAudio()) return;
-  soltarNota(); // apaga la anterior si existe
+  soltarNota();
 
   const inicio = audioCtx.currentTime;
   const osciladores = [];
@@ -516,7 +544,6 @@ function iniciarNotaSostenida(p) {
     graves.connect(agudos);
     agudos.connect(gananciaPrincipal);
   } else {
-    // Sintetizador
     const filtro = audioCtx.createBiquadFilter();
     filtro.type = "lowpass";
     filtro.frequency.setValueAtTime(p.nota * 6, inicio);
@@ -561,12 +588,10 @@ function soltarNota() {
   const ahora = audioCtx.currentTime;
   const g = notaActiva.gain;
 
-  // Fade out suave
   g.gain.cancelScheduledValues(ahora);
-  g.gain.setValueAtTime(g.gain.value, ahora);
+  g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), ahora);
   g.gain.exponentialRampToValueAtTime(0.0001, ahora + 0.35);
 
-  // Detener osciladores un poco después
   notaActiva.osciladores.forEach(osc => {
     try { osc.stop(ahora + 0.4); } catch (_) {}
   });
@@ -631,7 +656,6 @@ musica.addEventListener("error", function () {
 
 selEfecto.addEventListener("change", function () {
   efectoActual = selEfecto.value;
-  // Muestra corta al cambiar (no sostenida)
   if (prepararAudio()) {
     const p = { nota: TONICA, x: ancho / 2 };
     iniciarNotaSostenida(p);

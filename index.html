@@ -12,38 +12,45 @@
 </head>
 <body>
   <canvas id="lienzo"></canvas>
-  <audio id="musica" src="musica.mp3/Funeral - Rex Mater.mp3" loop preload="auto"></audio>
+  <audio id="musica" src="musica.mp3/Funeral_-_Rex_Mater.mp3" loop preload="auto"></audio>
 
-  <header class="panel panel-titulo">
-    <h1>Órbita Viva</h1>
-    <p>Un pequeño universo digital donde planetas y meteoritos rebotan en los bordes de la pantalla. Mueve el cursor o el dedo para alterar su trayectoria y toca para crear nuevos mundos. Mantén presionado para alargar la nota.</p>
-  </header>
+  <!-- Botón flotante para mostrar/ocultar el menú -->
+  <button id="btnToggleUI" class="btn-toggle-ui" type="button" aria-label="Ocultar o mostrar menú" title="Ocultar / mostrar menú">
+    <span class="icon-ojo">👁</span>
+  </button>
 
-  <aside class="panel panel-control">
-    <p id="info">Planetas: 0 · Cursor: atrae</p>
-    <div class="botones">
-      <button id="btnModo" type="button">Atraer / repeler</button>
-      <button id="btnPausa" type="button">Pausar</button>
-      <button id="btnReiniciar" type="button">Reiniciar</button>
-      <button id="btnMusica" type="button">Música: apagada</button>
-      <button id="btnVolumen" type="button" aria-expanded="false" aria-controls="menuVolumen">Música y sonido</button>
-    </div>
-    <div id="menuVolumen" class="menu-volumen" hidden>
-      <label for="selCancion">Canción</label>
-      <select id="selCancion"></select>
-      <label for="selEfecto">Efecto al crear un planeta</label>
-      <select id="selEfecto">
-        <option value="rock" selected>Rock: guitarra eléctrica</option>
-        <option value="sinte">Sintetizador oscuro</option>
-      </select>
-      <label for="volMusica">Música de fondo <output id="valMusica">50%</output></label>
-      <input id="volMusica" type="range" min="0" max="100" value="50">
-      <label for="volEfectos">Efectos de planetas <output id="valEfectos">70%</output></label>
-      <input id="volEfectos" type="range" min="0" max="100" value="70">
-    </div>
-    <p class="ayuda">Teclado: Espacio pausa · G cambia el modo · R reinicia · M música<br>
-    Mantén presionado para alargar la nota del efecto</p>
-  </aside>
+  <div id="ui" class="ui-visible">
+    <header class="panel panel-titulo">
+      <h1>Órbita Viva</h1>
+      <p>Un pequeño universo digital donde planetas y meteoritos rebotan en los bordes de la pantalla. Mueve el cursor o el dedo para alterar su trayectoria y toca para crear nuevos mundos. <strong>Mantén presionado</strong> para alargar la nota.</p>
+    </header>
+
+    <aside class="panel panel-control">
+      <p id="info">Planetas: 0 · Cursor: atrae</p>
+      <div class="botones">
+        <button id="btnModo" type="button">Atraer / repeler</button>
+        <button id="btnPausa" type="button">Pausar</button>
+        <button id="btnReiniciar" type="button">Reiniciar</button>
+        <button id="btnMusica" type="button">Música: apagada</button>
+        <button id="btnVolumen" type="button" aria-expanded="false" aria-controls="menuVolumen">Música y sonido</button>
+      </div>
+      <div id="menuVolumen" class="menu-volumen" hidden>
+        <label for="selCancion">Canción</label>
+        <select id="selCancion"></select>
+        <label for="selEfecto">Efecto al crear un planeta</label>
+        <select id="selEfecto">
+          <option value="rock" selected>Rock: guitarra eléctrica</option>
+          <option value="sinte">Sintetizador oscuro</option>
+        </select>
+        <label for="volMusica">Música de fondo <output id="valMusica">50%</output></label>
+        <input id="volMusica" type="range" min="0" max="100" value="50">
+        <label for="volEfectos">Efectos de planetas <output id="valEfectos">70%</output></label>
+        <input id="volEfectos" type="range" min="0" max="100" value="70">
+      </div>
+      <p class="ayuda">Teclado: Espacio pausa · G cambia el modo · R reinicia · M música · H oculta menú<br>
+      Mantén presionado para alargar la nota del efecto</p>
+    </aside>
+  </div>
 
   <script src="script.js"></script>
 </body>

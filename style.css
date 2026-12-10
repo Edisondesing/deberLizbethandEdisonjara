@@ -12,7 +12,7 @@
 
 html, body {
   height: 100%;
-  height: 100dvh; /* mejor en móviles modernos */
+  height: 100dvh;
   overflow: hidden;
   background: var(--fondo);
   color: var(--texto);
@@ -31,6 +31,66 @@ html, body {
   cursor: crosshair;
   width: 100%;
   height: 100%;
+}
+
+/* ===== Botón flotante para ocultar/mostrar UI ===== */
+.btn-toggle-ui {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  z-index: 20;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid rgba(34, 227, 255, 0.45);
+  background: rgba(14, 16, 40, 0.75);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--texto);
+  font-size: 1.25rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s, transform 0.15s, border-color 0.2s, opacity 0.25s;
+  pointer-events: auto;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+}
+
+.btn-toggle-ui:hover {
+  background: rgba(34, 227, 255, 0.18);
+  border-color: var(--cian);
+}
+
+.btn-toggle-ui:active {
+  transform: scale(0.92);
+}
+
+.btn-toggle-ui.ui-oculta {
+  background: rgba(34, 227, 255, 0.25);
+  border-color: var(--cian);
+  box-shadow: 0 0 18px rgba(34, 227, 255, 0.35);
+}
+
+.btn-toggle-ui .icon-ojo {
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* Contenedor de la UI */
+#ui {
+  transition: opacity 0.28s ease, visibility 0.28s ease;
+}
+
+#ui.ui-oculta {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+#ui.ui-visible {
+  opacity: 1;
+  visibility: visible;
 }
 
 .panel {
@@ -96,10 +156,10 @@ button {
   background: rgba(34, 227, 255, 0.08);
   border: 1px solid var(--cian);
   border-radius: 8px;
-  padding: 10px 14px; /* un poco más grande para dedos */
+  padding: 10px 14px;
   cursor: pointer;
   transition: background 0.2s, transform 0.15s;
-  min-height: 44px; /* tamaño táctil recomendado */
+  min-height: 44px;
 }
 
 button:hover { background: rgba(34, 227, 255, 0.22); }
@@ -154,7 +214,7 @@ button:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; }
 /* Móviles y tablets */
 @media (max-width: 700px) {
   .panel-titulo {
-    max-width: calc(100% - 32px);
+    max-width: calc(100% - 80px);
     padding: 14px 16px;
   }
   h1 { font-size: 1.25rem; }
@@ -167,6 +227,13 @@ button:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; }
   }
   .ayuda { display: none; }
   button { font-size: 0.8rem; padding: 10px 12px; }
+
+  .btn-toggle-ui {
+    width: 44px;
+    height: 44px;
+    top: max(12px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+  }
 }
 
 /* Orientación horizontal en móvil */
