@@ -103,6 +103,27 @@ button:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; }
   color: var(--texto-suave);
 }
 
+.menu-volumen {
+  margin-top: 12px;
+  pointer-events: auto; /* los deslizadores sí reciben el mouse */
+}
+
+.menu-volumen[hidden] { display: none; }
+
+.menu-volumen label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.82rem;
+}
+
+.menu-volumen input {
+  width: 100%;
+  margin: 4px 0 8px;
+  accent-color: var(--cian);
+  cursor: pointer;
+}
+
 @media (max-width: 600px) {
   .panel-titulo { max-width: calc(100% - 40px); padding: 14px 16px; }
   h1 { font-size: 1.3rem; }
