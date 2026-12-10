@@ -372,6 +372,10 @@ canvas.addEventListener("pointerdown", function (e) {
 
 // Teclado
 document.addEventListener("keydown", function (e) {
+  // Mientras se usa el menú, las teclas no activan atajos
+  const etiqueta = e.target && e.target.tagName;
+  if (etiqueta === "SELECT" || etiqueta === "INPUT") return;
+
   if (e.code === "Space") {
     e.preventDefault();
     alternarPausa();
@@ -413,10 +417,12 @@ btnMusica.addEventListener("click", alternarMusica);
 // La altura del toque elige la nota (arriba = aguda, abajo = grave) y la
 // posición horizontal decide por qué lado suena (izquierda o derecha).
 // Se genera con Web Audio API, con un sonido lento, oscuro, con eco y
-// reverberación para acompañar la música "slowed + reverb".
-// Escala menor pentatónica de La. Si desafina con la canción, cambia TONICA.
-const TONICA = 220;                                // La3
-const ESCALA = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24]; // dos octavas
+// reverberación para acompañar "Funeral" de Rex Mater.
+// Ajustado al análisis de la canción: centro tonal en Do y pulso de ~147.5 BPM.
+// La escala no usa la tercera, así no choca entre Do mayor y Do menor.
+const TONICA = 261.63;                             // Do4
+const ESCALA = [0, 2, 5, 7, 10, 12, 14, 17, 19, 22, 24]; // Do Re Fa Sol La#
+const PULSO = 60 / 147.5;                          // segundos por pulso
 
 let audioCtx = null;
 let salidaSeca = null;     // sonido directo
@@ -458,9 +464,9 @@ function prepararAudio() {
     salidaReverb = audioCtx.createGain();
     salidaReverb.connect(reverb);
 
-    // Eco: se repite cada 0.45 s y cada vez suena más bajo y opaco
+    // Eco: se repite al ritmo de la canción y cada vez suena más bajo y opaco
     salidaEco = audioCtx.createDelay(1);
-    salidaEco.delayTime.value = 0.45;
+    salidaEco.delayTime.value = PULSO;
     const filtroEco = audioCtx.createBiquadFilter();
     filtroEco.type = "lowpass";
     filtroEco.frequency.value = 1400;
@@ -483,11 +489,87 @@ function notaSegunAltura(y) {
   return TONICA * Math.pow(2, semitono / 12);
 }
 
-// El instrumento: dos ondas ligeramente desafinadas y un bajo suave
+// Efecto elegido en el menú: "rock" o "sinte"
+let efectoActual = "rock";
+
 function reproducirNota(p) {
   if (!prepararAudio()) return;
+  if (efectoActual === "rock") {
+    notaRock(p);
+  } else {
+    notaSinte(p);
+  }
+}
+
+// Envía el sonido hacia el lado de la pantalla donde está el planeta
+function conectarSalida(nodo, x) {
+  let salida = nodo;
+  if (audioCtx.createStereoPanner) {
+    salida = audioCtx.createStereoPanner();
+    salida.pan.value = Math.max(-0.8, Math.min(0.8, (x / ancho) * 2 - 1));
+    nodo.connect(salida);
+  }
+  salida.connect(salidaSeca);
+  salida.connect(salidaReverb);
+  salida.connect(salidaEco);
+}
+
+// Curva que recorta la señal: produce la distorsión de la guitarra
+const CURVA_DISTORSION = new Float32Array(1024);
+for (let i = 0; i < 1024; i++) {
+  CURVA_DISTORSION[i] = Math.tanh(6 * ((i / 1023) * 2 - 1));
+}
+
+// Rock: acorde de quinta (power chord) con distorsión
+function notaRock(p) {
   const inicio = audioCtx.currentTime;
-  const duracion = 2.2;
+  const duracion = PULSO * 4;
+  const base = p.nota / 2; // una octava abajo, como una guitarra rítmica
+
+  const entrada = audioCtx.createGain();
+  entrada.gain.value = 0.5;
+
+  const distorsion = audioCtx.createWaveShaper();
+  distorsion.curve = CURVA_DISTORSION;
+  distorsion.oversample = "4x";
+
+  // Los filtros imitan el altavoz de un amplificador
+  const graves = audioCtx.createBiquadFilter();
+  graves.type = "highpass";
+  graves.frequency.value = 90;
+  const agudos = audioCtx.createBiquadFilter();
+  agudos.type = "lowpass";
+  agudos.frequency.value = 3200;
+
+  // Golpe de púa fuerte y luego el acorde sostenido
+  const ganancia = audioCtx.createGain();
+  ganancia.gain.setValueAtTime(0.0001, inicio);
+  ganancia.gain.exponentialRampToValueAtTime(0.5, inicio + 0.008);
+  ganancia.gain.exponentialRampToValueAtTime(0.2, inicio + 0.25);
+  ganancia.gain.exponentialRampToValueAtTime(0.0001, inicio + duracion);
+
+  // Nota base, quinta y octava
+  [1, 1.4983, 2].forEach(function (multiplo, i) {
+    const cuerda = audioCtx.createOscillator();
+    cuerda.type = "sawtooth";
+    cuerda.frequency.value = base * multiplo;
+    cuerda.detune.value = (i - 1) * 5;
+    cuerda.connect(entrada);
+    cuerda.start(inicio);
+    cuerda.stop(inicio + duracion);
+  });
+
+  entrada.connect(distorsion);
+  distorsion.connect(graves);
+  graves.connect(agudos);
+  agudos.connect(ganancia);
+  conectarSalida(ganancia, p.x);
+}
+
+// Sintetizador: dos ondas ligeramente desafinadas y un bajo suave
+function notaSinte(p) {
+  const inicio = audioCtx.currentTime;
+  const duracion = PULSO * 6; // seis pulsos de la canción
 
   const filtro = audioCtx.createBiquadFilter();
   filtro.type = "lowpass";
@@ -520,17 +602,7 @@ function reproducirNota(p) {
     oscilador.stop(inicio + duracion);
   });
   filtro.connect(ganancia);
-
-  // Paneo: el sonido sale del lado donde está el planeta
-  let salida = ganancia;
-  if (audioCtx.createStereoPanner) {
-    salida = audioCtx.createStereoPanner();
-    salida.pan.value = Math.max(-0.8, Math.min(0.8, (p.x / ancho) * 2 - 1));
-    ganancia.connect(salida);
-  }
-  salida.connect(salidaSeca);
-  salida.connect(salidaReverb);
-  salida.connect(salidaEco);
+  conectarSalida(ganancia, p.x);
 }
 
 // En pantallas táctiles el audio se habilita al levantar el dedo
@@ -565,6 +637,46 @@ volEfectos.addEventListener("input", ajustarVolumenEfectos);
 ajustarVolumenMusica();
 ajustarVolumenEfectos();
 
-// ---------- 11. Arranque ----------
+// ---------- 11. Selección de canción y efecto ----------
+// Canciones de la carpeta "musica.mp3". El navegador no puede leer la carpeta
+// por sí solo: para añadir otra, copia el archivo y agrega una línea aquí.
+const CARPETA = "musica.mp3/";
+const CANCIONES = [
+  { nombre: "Funeral · Rex Mater", archivo: "Funeral_-_Rex_Mater.mp3" },
+  { nombre: "Goth (Slowed + Reverb)", archivo: "Goth (Slowed + Reverb).mp3" }
+];
+
+const selCancion = document.getElementById("selCancion");
+const selEfecto = document.getElementById("selEfecto");
+
+CANCIONES.forEach(function (cancion, i) {
+  const opcion = document.createElement("option");
+  opcion.value = i;
+  opcion.textContent = cancion.nombre;
+  selCancion.appendChild(opcion);
+});
+
+selCancion.addEventListener("change", function () {
+  musica.src = CARPETA + CANCIONES[selCancion.value].archivo;
+  if (musicaActiva) {
+    musica.play().catch(function () {}); // el error se avisa abajo
+  }
+});
+
+// Si el archivo no está en la carpeta, se avisa en pantalla
+musica.addEventListener("error", function () {
+  musicaActiva = false;
+  btnMusica.textContent = "Música: apagada";
+  info.textContent = "No se encontró la canción en la carpeta " + CARPETA;
+});
+
+selEfecto.addEventListener("change", function () {
+  efectoActual = selEfecto.value;
+  // Nota de muestra para escuchar el efecto elegido
+  reproducirNota({ nota: TONICA, x: ancho / 2 });
+});
+efectoActual = selEfecto.value || "rock";
+
+// ---------- 12. Arranque ----------
 iniciar();
 animar();

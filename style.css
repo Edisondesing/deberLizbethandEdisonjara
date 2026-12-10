@@ -110,6 +110,21 @@ button:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; }
 
 .menu-volumen[hidden] { display: none; }
 
+.menu-volumen { max-height: 45vh; overflow-y: auto; }
+
+.menu-volumen select {
+  width: 100%;
+  margin: 4px 0 10px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--texto);
+  background: var(--fondo);
+  border: 1px solid var(--cian);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
 .menu-volumen label {
   display: flex;
   justify-content: space-between;

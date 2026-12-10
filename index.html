@@ -11,7 +11,7 @@
 </head>
 <body>
   <canvas id="lienzo"></canvas>
-  <audio id="musica" src="musica.mp3/Goth (Slowed + Reverb).mp3" loop preload="auto"></audio>
+  <audio id="musica" src="musica.mp3/Funeral - Rex Mater.mp3" loop preload="auto"></audio>
   <header class="panel panel-titulo">
     <h1>Órbita Viva</h1>
     <p>Un pequeño universo digital donde planetas y meteoritos rebotan en los bordes de la pantalla. Mueve el cursor para alterar su trayectoria y haz clic para crear nuevos mundos.</p>
@@ -24,9 +24,16 @@
       <button id="btnPausa" type="button">Pausar</button>
       <button id="btnReiniciar" type="button">Reiniciar</button>
       <button id="btnMusica" type="button">Música: apagada</button>
-      <button id="btnVolumen" type="button" aria-expanded="false" aria-controls="menuVolumen">Volumen</button>
+      <button id="btnVolumen" type="button" aria-expanded="false" aria-controls="menuVolumen">Música y sonido</button>
     </div>
     <div id="menuVolumen" class="menu-volumen" hidden>
+      <label for="selCancion">Canción</label>
+      <select id="selCancion"></select>
+      <label for="selEfecto">Efecto al crear un planeta</label>
+      <select id="selEfecto">
+        <option value="rock" selected>Rock: guitarra eléctrica</option>
+        <option value="sinte">Sintetizador oscuro</option>
+      </select>
       <label for="volMusica">Música de fondo <output id="valMusica">50%</output></label>
       <input id="volMusica" type="range" min="0" max="100" value="50">
       <label for="volEfectos">Efectos de planetas <output id="valEfectos">70%</output></label>
