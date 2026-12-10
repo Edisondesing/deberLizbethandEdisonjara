@@ -1,11 +1,10 @@
 /* ============================================================
    ÓRBITA VIVA · Creative Motion Lab
-   Compatible con móvil / tablet / escritorio
+   Planetas + efectos de sonido
+   Compatible con móvil, tablet y escritorio
    Mantener presionado = nota sostenida
-   Botón para ocultar / mostrar menú
    ============================================================ */
 
-// ---------- 1. Lienzo ----------
 const canvas = document.getElementById("lienzo");
 const ctx = canvas.getContext("2d");
 
@@ -22,7 +21,6 @@ ajustarLienzo();
 window.addEventListener("resize", ajustarLienzo);
 window.addEventListener("orientationchange", () => setTimeout(ajustarLienzo, 150));
 
-// ---------- 2. Variables globales ----------
 const HUES = [185, 265, 315];
 const MAX_PLANETAS = 16;
 
@@ -34,15 +32,12 @@ let tiempo = 0;
 let pausa = false;
 let modoAtraer = true;
 let mouse = { x: 0, y: 0, activo: false };
-
-// Control de notas sostenidas
 let notaActiva = null;
 
 function aleatorio(min, max) {
   return Math.random() * (max - min) + min;
 }
 
-// ---------- 3. Crear elementos ----------
 function crearPlaneta(x, y) {
   const hue = HUES[Math.floor(Math.random() * HUES.length)] + aleatorio(-15, 15);
   const planeta = {
@@ -121,7 +116,6 @@ function iniciar() {
   actualizarInfo();
 }
 
-// ---------- 4. Actualización ----------
 function actualizar() {
   tiempo++;
 
@@ -188,7 +182,6 @@ function actualizarOndas() {
   }
 }
 
-// ---------- 5. Dibujo ----------
 function dibujarEstrellas() {
   for (let i = 0; i < estrellas.length; i++) {
     const e = estrellas[i];
@@ -282,7 +275,6 @@ function dibujar() {
   dibujarCursor();
 }
 
-// ---------- 6. Bucle ----------
 function animar() {
   if (!pausa) actualizar();
   actualizarOndas();
@@ -290,7 +282,6 @@ function animar() {
   requestAnimationFrame(animar);
 }
 
-// ---------- 7. Interfaz ----------
 const info = document.getElementById("info");
 const btnModo = document.getElementById("btnModo");
 const btnPausa = document.getElementById("btnPausa");
@@ -301,8 +292,7 @@ const ui = document.getElementById("ui");
 let uiVisible = true;
 
 function actualizarInfo() {
-  const modo = modoAtraer ? "atrae" : "repele";
-  info.textContent = "Planetas: " + planetas.length + " · Cursor: " + modo;
+  info.textContent = "Planetas: " + planetas.length + " · Cursor: " + (modoAtraer ? "atrae" : "repele");
 }
 
 function cambiarModo() {
@@ -337,7 +327,6 @@ btnToggleUI.addEventListener("click", function (e) {
   alternarUI();
 });
 
-// Pointer events (cubre mouse + touch + stylus)
 canvas.addEventListener("pointermove", function (e) {
   mouse.x = e.clientX;
   mouse.y = e.clientY;
@@ -352,6 +341,7 @@ canvas.addEventListener("pointerleave", function () {
 canvas.addEventListener("pointerdown", function (e) {
   e.preventDefault();
   canvas.setPointerCapture(e.pointerId);
+  prepararAudio();
 
   mouse.x = e.clientX;
   mouse.y = e.clientY;
@@ -372,7 +362,6 @@ canvas.addEventListener("pointercancel", function (e) {
   try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
 });
 
-// Teclado
 document.addEventListener("keydown", function (e) {
   const etiqueta = e.target && e.target.tagName;
   if (etiqueta === "SELECT" || etiqueta === "INPUT") return;
@@ -387,7 +376,7 @@ document.addEventListener("keydown", function (e) {
   } else if (e.key === "m" || e.key === "M") {
     alternarMusica();
   } else if (e.key === "h" || e.key === "H") {
-    alternarUI(); // H = Hide / mostrar menú
+    alternarUI();
   }
 });
 
@@ -395,24 +384,30 @@ btnModo.addEventListener("click", cambiarModo);
 btnPausa.addEventListener("click", alternarPausa);
 btnReiniciar.addEventListener("click", iniciar);
 
-// ---------- 8. Música de fondo ----------
 const musica = document.getElementById("musica");
 const btnMusica = document.getElementById("btnMusica");
 let musicaActiva = false;
 
 function alternarMusica() {
+  prepararAudio();
   musicaActiva = !musicaActiva;
+
   if (musicaActiva) {
-    musica.play().catch(() => {});
+    musica.play().then(function () {
+      btnMusica.textContent = "Música: encendida";
+    }).catch(function () {
+      musicaActiva = false;
+      btnMusica.textContent = "Música: apagada";
+      info.textContent = "Toca la pantalla y vuelve a activar la música";
+    });
   } else {
     musica.pause();
+    btnMusica.textContent = "Música: apagada";
   }
-  btnMusica.textContent = musicaActiva ? "Música: encendida" : "Música: apagada";
 }
 
 btnMusica.addEventListener("click", alternarMusica);
 
-// ---------- 9. Audio + nota sostenida ----------
 const TONICA = 261.63;
 const ESCALA = [0, 2, 5, 7, 10, 12, 14, 17, 19, 22, 24];
 const PULSO = 60 / 147.5;
@@ -438,7 +433,6 @@ function prepararAudio() {
     salidaSeca.gain.value = 0.5;
     salidaSeca.connect(volumenEfectos);
 
-    // Reverb
     const duracion = audioCtx.sampleRate * 3;
     const impulso = audioCtx.createBuffer(2, duracion, audioCtx.sampleRate);
     for (let c = 0; c < 2; c++) {
@@ -457,7 +451,6 @@ function prepararAudio() {
     salidaReverb = audioCtx.createGain();
     salidaReverb.connect(reverb);
 
-    // Eco
     salidaEco = audioCtx.createDelay(1);
     salidaEco.delayTime.value = PULSO;
     const filtroEco = audioCtx.createBiquadFilter();
@@ -471,7 +464,10 @@ function prepararAudio() {
     repeticion.connect(salidaSeca);
     repeticion.connect(salidaReverb);
   }
-  if (audioCtx.state === "suspended") audioCtx.resume();
+
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
   return true;
 }
 
@@ -500,7 +496,6 @@ for (let i = 0; i < 1024; i++) {
   CURVA_DISTORSION[i] = Math.tanh(6 * ((i / 1023) * 2 - 1));
 }
 
-// ====== NOTA SOSTENIDA ======
 function iniciarNotaSostenida(p) {
   if (!prepararAudio()) return;
   soltarNota();
@@ -599,7 +594,6 @@ function soltarNota() {
   notaActiva = null;
 }
 
-// ---------- 10. Menú de volumen ----------
 const btnVolumen = document.getElementById("btnVolumen");
 const menuVolumen = document.getElementById("menuVolumen");
 const volMusica = document.getElementById("volMusica");
@@ -626,11 +620,11 @@ volEfectos.addEventListener("input", ajustarVolumenEfectos);
 ajustarVolumenMusica();
 ajustarVolumenEfectos();
 
-// ---------- 11. Canciones y efectos ----------
 const CARPETA = "musica.mp3/";
 const CANCIONES = [
-  { nombre: "Funeral · Rex Mater", archivo: "Funeral_-_Rex_Mater.mp3" },
-  { nombre: "Goth (Slowed + Reverb)", archivo: "Goth (Slowed + Reverb).mp3" }
+  { nombre: "Funeral · Rex Mater", archivo: "Funeral - Rex Mater.mp3" },
+  { nombre: "Goth (Slowed + Reverb)", archivo: "Goth (Slowed + Reverb).mp3" },
+  { nombre: "Franz Ferdinand · Take Me Out", archivo: "Franz Ferdinand - Take Me Out (Video) (1).mp3" }
 ];
 
 const selCancion = document.getElementById("selCancion");
@@ -644,14 +638,17 @@ CANCIONES.forEach(function (cancion, i) {
 });
 
 selCancion.addEventListener("change", function () {
-  musica.src = CARPETA + CANCIONES[selCancion.value].archivo;
-  if (musicaActiva) musica.play().catch(() => {});
+  const nombreArchivo = CANCIONES[selCancion.value].archivo;
+  musica.src = CARPETA + encodeURIComponent(nombreArchivo).replace(/%2F/g, "/");
+  if (musicaActiva) {
+    musica.play().catch(function () {});
+  }
 });
 
 musica.addEventListener("error", function () {
   musicaActiva = false;
   btnMusica.textContent = "Música: apagada";
-  info.textContent = "No se encontró la canción en la carpeta " + CARPETA;
+  info.textContent = "No se encontró la canción. Revisa el nombre del archivo.";
 });
 
 selEfecto.addEventListener("change", function () {
@@ -664,6 +661,5 @@ selEfecto.addEventListener("change", function () {
 });
 efectoActual = selEfecto.value || "rock";
 
-// ---------- 12. Arranque ----------
 iniciar();
 animar();

@@ -12,9 +12,8 @@
 </head>
 <body>
   <canvas id="lienzo"></canvas>
-  <audio id="musica" src="musica.mp3/Funeral_-_Rex_Mater.mp3" loop preload="auto"></audio>
+  <audio id="musica" src="musica.mp3/Funeral - Rex Mater.mp3" loop preload="auto"></audio>
 
-  <!-- Botón flotante para mostrar/ocultar el menú -->
   <button id="btnToggleUI" class="btn-toggle-ui" type="button" aria-label="Ocultar o mostrar menú" title="Ocultar / mostrar menú">
     <span class="icon-ojo">👁</span>
   </button>
@@ -22,7 +21,7 @@
   <div id="ui" class="ui-visible">
     <header class="panel panel-titulo">
       <h1>Órbita Viva</h1>
-      <p>Un pequeño universo digital donde planetas y meteoritos rebotan en los bordes de la pantalla. Mueve el cursor o el dedo para alterar su trayectoria y toca para crear nuevos mundos. <strong>Mantén presionado</strong> para alargar la nota.</p>
+      <p>Toca para crear planetas. <strong>Mantén presionado</strong> para alargar la nota. Mueve el dedo o el mouse para atraer o repeler.</p>
     </header>
 
     <aside class="panel panel-control">
@@ -47,8 +46,7 @@
         <label for="volEfectos">Efectos de planetas <output id="valEfectos">70%</output></label>
         <input id="volEfectos" type="range" min="0" max="100" value="70">
       </div>
-      <p class="ayuda">Teclado: Espacio pausa · G cambia el modo · R reinicia · M música · H oculta menú<br>
-      Mantén presionado para alargar la nota del efecto</p>
+      <p class="ayuda">Espacio = pausa · G = modo · R = reiniciar · M = música · H = ocultar menú</p>
     </aside>
   </div>
 
