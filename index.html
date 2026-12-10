@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Órbita Viva · Creative Motion Lab</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,10 +12,11 @@
 </head>
 <body>
   <canvas id="lienzo"></canvas>
-  <audio id="musica" src="musica.mp3/Funeral - Rex Mater.mp3" loop preload="auto"></audio>
+  <audio id="musica" src="musica.mp3/Funeral_-_Rex_Mater.mp3" loop preload="auto"></audio>
+
   <header class="panel panel-titulo">
     <h1>Órbita Viva</h1>
-    <p>Un pequeño universo digital donde planetas y meteoritos rebotan en los bordes de la pantalla. Mueve el cursor para alterar su trayectoria y haz clic para crear nuevos mundos.</p>
+    <p>Un pequeño universo digital donde planetas y meteoritos rebotan en los bordes de la pantalla. Mueve el cursor o el dedo para alterar su trayectoria y toca para crear nuevos mundos. Mantén presionado para alargar la nota.</p>
   </header>
 
   <aside class="panel panel-control">
@@ -39,7 +41,8 @@
       <label for="volEfectos">Efectos de planetas <output id="valEfectos">70%</output></label>
       <input id="volEfectos" type="range" min="0" max="100" value="70">
     </div>
-    <p class="ayuda">Teclado: Espacio pausa · G cambia el modo · R reinicia · M música</p>
+    <p class="ayuda">Teclado: Espacio pausa · G cambia el modo · R reinicia · M música<br>
+    Mantén presionado para alargar la nota del efecto</p>
   </aside>
 
   <script src="script.js"></script>

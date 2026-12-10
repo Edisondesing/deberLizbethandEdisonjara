@@ -12,18 +12,25 @@
 
 html, body {
   height: 100%;
+  height: 100dvh; /* mejor en móviles modernos */
   overflow: hidden;
   background: var(--fondo);
   color: var(--texto);
   font-family: "Manrope", system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 #lienzo {
   position: fixed;
   inset: 0;
   display: block;
-  touch-action: none; /* evita que el dedo haga scroll sobre el lienzo */
+  touch-action: none;
   cursor: crosshair;
+  width: 100%;
+  height: 100%;
 }
 
 .panel {
@@ -34,12 +41,13 @@ html, body {
   border: 1px solid rgba(139, 92, 255, 0.35);
   border-radius: 14px;
   backdrop-filter: blur(8px);
-  pointer-events: none; /* el panel no bloquea el mouse sobre el lienzo */
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: none;
 }
 
 .panel-titulo {
-  top: 20px;
-  left: 20px;
+  top: max(20px, env(safe-area-inset-top));
+  left: max(20px, env(safe-area-inset-left));
   max-width: 340px;
 }
 
@@ -62,8 +70,8 @@ h1 {
 }
 
 .panel-control {
-  bottom: 20px;
-  left: 20px;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: max(20px, env(safe-area-inset-left));
   max-width: 340px;
 }
 
@@ -77,7 +85,7 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  pointer-events: auto; /* los botones sí reciben clics */
+  pointer-events: auto;
 }
 
 button {
@@ -88,9 +96,10 @@ button {
   background: rgba(34, 227, 255, 0.08);
   border: 1px solid var(--cian);
   border-radius: 8px;
-  padding: 8px 12px;
+  padding: 10px 14px; /* un poco más grande para dedos */
   cursor: pointer;
   transition: background 0.2s, transform 0.15s;
+  min-height: 44px; /* tamaño táctil recomendado */
 }
 
 button:hover { background: rgba(34, 227, 255, 0.22); }
@@ -101,21 +110,22 @@ button:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; }
   margin-top: 12px;
   font-size: 0.78rem;
   color: var(--texto-suave);
+  line-height: 1.4;
 }
 
 .menu-volumen {
   margin-top: 12px;
-  pointer-events: auto; /* los deslizadores sí reciben el mouse */
+  pointer-events: auto;
+  max-height: 45vh;
+  overflow-y: auto;
 }
 
 .menu-volumen[hidden] { display: none; }
 
-.menu-volumen { max-height: 45vh; overflow-y: auto; }
-
 .menu-volumen select {
   width: 100%;
   margin: 4px 0 10px;
-  padding: 6px 8px;
+  padding: 10px 8px;
   font: inherit;
   font-size: 0.82rem;
   color: var(--texto);
@@ -123,6 +133,7 @@ button:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; }
   border: 1px solid var(--cian);
   border-radius: 8px;
   cursor: pointer;
+  min-height: 44px;
 }
 
 .menu-volumen label {
@@ -132,17 +143,34 @@ button:focus-visible { outline: 2px solid var(--magenta); outline-offset: 2px; }
   font-size: 0.82rem;
 }
 
-.menu-volumen input {
+.menu-volumen input[type="range"] {
   width: 100%;
   margin: 4px 0 8px;
   accent-color: var(--cian);
   cursor: pointer;
+  height: 28px;
 }
 
-@media (max-width: 600px) {
-  .panel-titulo { max-width: calc(100% - 40px); padding: 14px 16px; }
-  h1 { font-size: 1.3rem; }
-  .panel-titulo p { font-size: 0.8rem; }
-  .panel-control { right: 20px; max-width: none; }
+/* Móviles y tablets */
+@media (max-width: 700px) {
+  .panel-titulo {
+    max-width: calc(100% - 32px);
+    padding: 14px 16px;
+  }
+  h1 { font-size: 1.25rem; }
+  .panel-titulo p { font-size: 0.78rem; }
+  .panel-control {
+    right: max(12px, env(safe-area-inset-right));
+    left: max(12px, env(safe-area-inset-left));
+    max-width: none;
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
   .ayuda { display: none; }
+  button { font-size: 0.8rem; padding: 10px 12px; }
+}
+
+/* Orientación horizontal en móvil */
+@media (max-height: 500px) and (orientation: landscape) {
+  .panel-titulo { display: none; }
+  .panel-control { max-width: 280px; }
 }

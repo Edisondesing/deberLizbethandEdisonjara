@@ -1,9 +1,10 @@
 /* ============================================================
    ÓRBITA VIVA · Creative Motion Lab
-   Universo digital: planetas y meteoritos con Canvas
+   Compatible con móvil / tablet / escritorio
+   Mantener presionado = nota sostenida
    ============================================================ */
 
-// ---------- 1. Preparación del lienzo ----------
+// ---------- 1. Lienzo ----------
 const canvas = document.getElementById("lienzo");
 const ctx = canvas.getContext("2d");
 
@@ -18,47 +19,47 @@ function ajustarLienzo() {
 }
 ajustarLienzo();
 window.addEventListener("resize", ajustarLienzo);
+window.addEventListener("orientationchange", () => setTimeout(ajustarLienzo, 150));
 
 // ---------- 2. Variables globales ----------
-const HUES = [185, 265, 315];   // cian, violeta, magenta (paleta del proyecto)
+const HUES = [185, 265, 315];
 const MAX_PLANETAS = 16;
 
-let planetas = [];     // arreglo de planetas
-let meteoritos = [];   // arreglo de meteoritos
-let estrellas = [];    // arreglo de estrellas de fondo
-let ondas = [];        // arreglo de ondas que aparecen al rebotar
+let planetas = [];
+let meteoritos = [];
+let estrellas = [];
+let ondas = [];
 let tiempo = 0;
 let pausa = false;
-let modoAtraer = true; // true: el cursor atrae, false: repele
+let modoAtraer = true;
 let mouse = { x: 0, y: 0, activo: false };
 
-// Número aleatorio entre min y max
+// Control de notas sostenidas
+let notaActiva = null; // { gain, osciladores, startTime, planeta }
+
 function aleatorio(min, max) {
   return Math.random() * (max - min) + min;
 }
 
-// ---------- 3. Funciones para crear elementos ----------
+// ---------- 3. Crear elementos ----------
 function crearPlaneta(x, y) {
   const hue = HUES[Math.floor(Math.random() * HUES.length)] + aleatorio(-15, 15);
   const planeta = {
-    x: x,
-    y: y,
+    x, y,
     vx: aleatorio(-2, 2),
     vy: aleatorio(-2, 2),
     r: aleatorio(18, 42),
-    hue: hue,
-    fase: aleatorio(0, Math.PI * 2),   // para la pulsación del tamaño
-    angulo: aleatorio(0, Math.PI),     // rotación del anillo
-    giro: aleatorio(0.004, 0.015),     // velocidad de rotación
+    hue,
+    fase: aleatorio(0, Math.PI * 2),
+    angulo: aleatorio(0, Math.PI),
+    giro: aleatorio(0.004, 0.015),
     anillo: Math.random() > 0.5,
-    nota: notaSegunAltura(y), // más arriba, más aguda
-    espera: -1,               // cuadros que faltan para reaccionar
-    impulso: 0                // "golpe" visual al sonar
+    nota: notaSegunAltura(y),
+    espera: -1,
+    impulso: 0
   };
   planetas.push(planeta);
-  if (planetas.length > MAX_PLANETAS) {
-    planetas.shift(); // elimina el más antiguo
-  }
+  if (planetas.length > MAX_PLANETAS) planetas.shift();
   return planeta;
 }
 
@@ -76,25 +77,23 @@ function crearMeteorito() {
 }
 
 function crearOnda(x, y, hue, radio) {
-  ondas.push({ x: x, y: y, r: radio || 5, alfa: 0.8, hue: hue });
+  ondas.push({ x, y, r: radio || 5, alfa: 0.8, hue });
 }
 
-// El planeta emite una onda y da un pequeño salto de tamaño
 function reaccionar(p) {
   p.impulso = 1;
   crearOnda(p.x, p.y, p.hue, p.r);
 }
 
-// El planeta nuevo suena y los demás le responden en cadena
 function sonarPlaneta(nuevo) {
-  reproducirNota(nuevo);
+  iniciarNotaSostenida(nuevo);
   reaccionar(nuevo);
 
   for (let i = 0; i < planetas.length; i++) {
     const p = planetas[i];
     if (p !== nuevo) {
       const dist = Math.hypot(p.x - nuevo.x, p.y - nuevo.y);
-      p.espera = Math.round(dist / 18); // los más lejanos tardan más
+      p.espera = Math.round(dist / 18);
     }
   }
 }
@@ -104,13 +103,12 @@ function iniciar() {
   meteoritos = [];
   estrellas = [];
   ondas = [];
+  soltarNota(); // por si había una nota activa
 
   for (let i = 0; i < 5; i++) {
     crearPlaneta(aleatorio(80, ancho - 80), aleatorio(80, alto - 80));
   }
-  for (let i = 0; i < 6; i++) {
-    crearMeteorito();
-  }
+  for (let i = 0; i < 6; i++) crearMeteorito();
   for (let i = 0; i < 140; i++) {
     estrellas.push({
       x: aleatorio(0, ancho),
@@ -122,15 +120,13 @@ function iniciar() {
   actualizarInfo();
 }
 
-// ---------- 4. Actualización (movimiento y límites) ----------
+// ---------- 4. Actualización ----------
 function actualizar() {
   tiempo++;
 
-  // --- Planetas ---
   for (let i = 0; i < planetas.length; i++) {
     const p = planetas[i];
 
-    // Interacción: el cursor atrae o repele los planetas cercanos
     if (mouse.activo) {
       const dx = mouse.x - p.x;
       const dy = mouse.y - p.y;
@@ -143,79 +139,51 @@ function actualizar() {
       }
     }
 
-    // Limitar la velocidad máxima para que no se descontrole
     const rapidez = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
     if (rapidez > 5) {
       p.vx = (p.vx / rapidez) * 5;
       p.vy = (p.vy / rapidez) * 5;
     }
 
-    // Movimiento en X e Y
     p.x += p.vx;
     p.y += p.vy;
 
-    // Límites del canvas: rebote + cambio de color + onda
     if (p.x - p.r < 0) {
-      p.x = p.r;
-      p.vx *= -1;
-      p.hue += 35;
-      crearOnda(0, p.y, p.hue);
+      p.x = p.r; p.vx *= -1; p.hue += 35; crearOnda(0, p.y, p.hue);
     } else if (p.x + p.r > ancho) {
-      p.x = ancho - p.r;
-      p.vx *= -1;
-      p.hue += 35;
-      crearOnda(ancho, p.y, p.hue);
+      p.x = ancho - p.r; p.vx *= -1; p.hue += 35; crearOnda(ancho, p.y, p.hue);
     }
     if (p.y - p.r < 0) {
-      p.y = p.r;
-      p.vy *= -1;
-      p.hue += 35;
-      crearOnda(p.x, 0, p.hue);
+      p.y = p.r; p.vy *= -1; p.hue += 35; crearOnda(p.x, 0, p.hue);
     } else if (p.y + p.r > alto) {
-      p.y = alto - p.r;
-      p.vy *= -1;
-      p.hue += 35;
-      crearOnda(p.x, alto, p.hue);
+      p.y = alto - p.r; p.vy *= -1; p.hue += 35; crearOnda(p.x, alto, p.hue);
     }
 
-    // Propiedades visuales dinámicas
-    p.fase += 0.05;        // pulsación del tamaño
-    p.angulo += p.giro;    // rotación del anillo
+    p.fase += 0.05;
+    p.angulo += p.giro;
   }
 
-  // --- Meteoritos ---
   for (let i = 0; i < meteoritos.length; i++) {
     const m = meteoritos[i];
     m.x += m.vx;
     m.y += m.vy;
-
-    if (m.x < 0 || m.x > ancho) {
-      m.vx *= -1;
-      m.x = Math.max(0, Math.min(ancho, m.x));
-    }
-    if (m.y < 0 || m.y > alto) {
-      m.vy *= -1;
-      m.y = Math.max(0, Math.min(alto, m.y));
-    }
+    if (m.x < 0 || m.x > ancho) { m.vx *= -1; m.x = Math.max(0, Math.min(ancho, m.x)); }
+    if (m.y < 0 || m.y > alto) { m.vy *= -1; m.y = Math.max(0, Math.min(alto, m.y)); }
   }
 }
 
-// Ondas y reacciones: siguen activas en pausa porque el sonido también suena
 function actualizarOndas() {
   for (let i = 0; i < planetas.length; i++) {
     const p = planetas[i];
     if (p.espera === 0) reaccionar(p);
     if (p.espera >= 0) p.espera--;
-    p.impulso *= 0.92; // el salto se apaga poco a poco
+    p.impulso *= 0.92;
   }
 
-  // Las ondas crecen y se desvanecen
   for (let i = ondas.length - 1; i >= 0; i--) {
     ondas[i].r += 2.5;
     ondas[i].alfa -= 0.02;
-    if (ondas[i].alfa <= 0) {
-      ondas.splice(i, 1); // se elimina cuando ya no se ve
-    }
+    if (ondas[i].alfa <= 0) ondas.splice(i, 1);
   }
 }
 
@@ -223,7 +191,6 @@ function actualizarOndas() {
 function dibujarEstrellas() {
   for (let i = 0; i < estrellas.length; i++) {
     const e = estrellas[i];
-    // La transparencia oscila: efecto de parpadeo
     const alfa = 0.45 + 0.45 * Math.sin(tiempo * 0.03 + e.fase);
     ctx.fillStyle = "rgba(232, 236, 255, " + alfa + ")";
     ctx.beginPath();
@@ -233,7 +200,6 @@ function dibujarEstrellas() {
 }
 
 function dibujarPlaneta(p) {
-  // El radio "respira" con una función seno
   const radio = p.r + Math.sin(p.fase) * p.r * 0.08 + p.impulso * p.r * 0.3;
 
   ctx.save();
@@ -253,12 +219,11 @@ function dibujarPlaneta(p) {
   ctx.fill();
   ctx.restore();
 
-  // Anillo rotatorio
   if (p.anillo) {
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.rotate(p.angulo);
-    ctx.scale(1, 0.32); // aplasta el círculo para parecer una elipse
+    ctx.scale(1, 0.32);
     ctx.strokeStyle = "hsla(" + (p.hue + 20) + ", 90%, 70%, 0.65)";
     ctx.lineWidth = 2.5;
     ctx.beginPath();
@@ -269,7 +234,6 @@ function dibujarPlaneta(p) {
 }
 
 function dibujarMeteorito(m) {
-  // La cola apunta en dirección contraria al movimiento
   const largo = 14;
   const colaX = m.x - m.vx * largo;
   const colaY = m.y - m.vy * largo;
@@ -307,8 +271,6 @@ function dibujarCursor() {
 }
 
 function dibujar() {
-  // En lugar de borrar todo, pintamos el fondo semitransparente:
-  // así los objetos dejan una estela suave.
   ctx.fillStyle = "rgba(7, 8, 22, 0.28)";
   ctx.fillRect(0, 0, ancho, alto);
 
@@ -319,17 +281,15 @@ function dibujar() {
   dibujarCursor();
 }
 
-// ---------- 6. Bucle de animación ----------
+// ---------- 6. Bucle ----------
 function animar() {
-  if (!pausa) {
-    actualizar();
-  }
+  if (!pausa) actualizar();
   actualizarOndas();
   dibujar();
   requestAnimationFrame(animar);
 }
 
-// ---------- 7. Interfaz e interacción ----------
+// ---------- 7. Interfaz ----------
 const info = document.getElementById("info");
 const btnModo = document.getElementById("btnModo");
 const btnPausa = document.getElementById("btnPausa");
@@ -350,7 +310,7 @@ function alternarPausa() {
   btnPausa.textContent = pausa ? "Reanudar" : "Pausar";
 }
 
-// Mouse y pantalla táctil (pointer events cubren ambos)
+// Pointer events (cubre mouse + touch + stylus)
 canvas.addEventListener("pointermove", function (e) {
   mouse.x = e.clientX;
   mouse.y = e.clientY;
@@ -359,20 +319,35 @@ canvas.addEventListener("pointermove", function (e) {
 
 canvas.addEventListener("pointerleave", function () {
   mouse.activo = false;
+  soltarNota();
 });
 
 canvas.addEventListener("pointerdown", function (e) {
+  // Evitar gestos del navegador
+  e.preventDefault();
+  canvas.setPointerCapture(e.pointerId);
+
   mouse.x = e.clientX;
   mouse.y = e.clientY;
   mouse.activo = true;
+
   const nuevo = crearPlaneta(e.clientX, e.clientY);
   sonarPlaneta(nuevo);
   actualizarInfo();
 });
 
+canvas.addEventListener("pointerup", function (e) {
+  soltarNota();
+  try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+});
+
+canvas.addEventListener("pointercancel", function (e) {
+  soltarNota();
+  try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+});
+
 // Teclado
 document.addEventListener("keydown", function (e) {
-  // Mientras se usa el menú, las teclas no activan atajos
   const etiqueta = e.target && e.target.tagName;
   if (etiqueta === "SELECT" || etiqueta === "INPUT") return;
 
@@ -388,23 +363,19 @@ document.addEventListener("keydown", function (e) {
   }
 });
 
-// Botones
 btnModo.addEventListener("click", cambiarModo);
 btnPausa.addEventListener("click", alternarPausa);
 btnReiniciar.addEventListener("click", iniciar);
 
-// ---------- 8. Música de fondo (archivo musica.mp3) ----------
+// ---------- 8. Música de fondo ----------
 const musica = document.getElementById("musica");
 const btnMusica = document.getElementById("btnMusica");
 let musicaActiva = false;
 
 function alternarMusica() {
-  // Los navegadores solo permiten reproducir audio después de una acción
-  // del usuario (clic o tecla), por eso la música no arranca sola.
   musicaActiva = !musicaActiva;
-
   if (musicaActiva) {
-    musica.play();
+    musica.play().catch(() => {});
   } else {
     musica.pause();
   }
@@ -413,23 +384,17 @@ function alternarMusica() {
 
 btnMusica.addEventListener("click", alternarMusica);
 
-// ---------- 9. Melodía: cada toque es una nota ----------
-// La altura del toque elige la nota (arriba = aguda, abajo = grave) y la
-// posición horizontal decide por qué lado suena (izquierda o derecha).
-// Se genera con Web Audio API, con un sonido lento, oscuro, con eco y
-// reverberación para acompañar "Funeral" de Rex Mater.
-// Ajustado al análisis de la canción: centro tonal en Do y pulso de ~147.5 BPM.
-// La escala no usa la tercera, así no choca entre Do mayor y Do menor.
-const TONICA = 261.63;                             // Do4
-const ESCALA = [0, 2, 5, 7, 10, 12, 14, 17, 19, 22, 24]; // Do Re Fa Sol La#
-const PULSO = 60 / 147.5;                          // segundos por pulso
+// ---------- 9. Audio + nota sostenida ----------
+const TONICA = 261.63;
+const ESCALA = [0, 2, 5, 7, 10, 12, 14, 17, 19, 22, 24];
+const PULSO = 60 / 147.5;
 
 let audioCtx = null;
-let salidaSeca = null;     // sonido directo
-let salidaReverb = null;   // sonido con eco de sala
-let salidaEco = null;      // repeticiones que se van apagando
-let volumenEfectos = null; // control general del volumen de los efectos
-let nivelEfectos = 0.7;    // 0 = silencio, 1 = máximo
+let salidaSeca = null;
+let salidaReverb = null;
+let salidaEco = null;
+let volumenEfectos = null;
+let nivelEfectos = 0.7;
 
 function prepararAudio() {
   if (!audioCtx) {
@@ -445,7 +410,7 @@ function prepararAudio() {
     salidaSeca.gain.value = 0.5;
     salidaSeca.connect(volumenEfectos);
 
-    // Reverberación: ruido que se apaga poco a poco durante 3 segundos
+    // Reverb
     const duracion = audioCtx.sampleRate * 3;
     const impulso = audioCtx.createBuffer(2, duracion, audioCtx.sampleRate);
     for (let c = 0; c < 2; c++) {
@@ -464,7 +429,7 @@ function prepararAudio() {
     salidaReverb = audioCtx.createGain();
     salidaReverb.connect(reverb);
 
-    // Eco: se repite al ritmo de la canción y cada vez suena más bajo y opaco
+    // Eco
     salidaEco = audioCtx.createDelay(1);
     salidaEco.delayTime.value = PULSO;
     const filtroEco = audioCtx.createBiquadFilter();
@@ -482,26 +447,14 @@ function prepararAudio() {
   return true;
 }
 
-// Convierte la altura del toque en una nota de la escala
 function notaSegunAltura(y) {
   const proporcion = Math.max(0, Math.min(0.999, 1 - y / alto));
   const semitono = ESCALA[Math.floor(proporcion * ESCALA.length)];
   return TONICA * Math.pow(2, semitono / 12);
 }
 
-// Efecto elegido en el menú: "rock" o "sinte"
 let efectoActual = "rock";
 
-function reproducirNota(p) {
-  if (!prepararAudio()) return;
-  if (efectoActual === "rock") {
-    notaRock(p);
-  } else {
-    notaSinte(p);
-  }
-}
-
-// Envía el sonido hacia el lado de la pantalla donde está el planeta
 function conectarSalida(nodo, x) {
   let salida = nodo;
   if (audioCtx.createStereoPanner) {
@@ -514,99 +467,112 @@ function conectarSalida(nodo, x) {
   salida.connect(salidaEco);
 }
 
-// Curva que recorta la señal: produce la distorsión de la guitarra
 const CURVA_DISTORSION = new Float32Array(1024);
 for (let i = 0; i < 1024; i++) {
   CURVA_DISTORSION[i] = Math.tanh(6 * ((i / 1023) * 2 - 1));
 }
 
-// Rock: acorde de quinta (power chord) con distorsión
-function notaRock(p) {
+// ====== NOTA SOSTENIDA ======
+function iniciarNotaSostenida(p) {
+  if (!prepararAudio()) return;
+  soltarNota(); // apaga la anterior si existe
+
   const inicio = audioCtx.currentTime;
-  const duracion = PULSO * 4;
-  const base = p.nota / 2; // una octava abajo, como una guitarra rítmica
+  const osciladores = [];
+  let gananciaPrincipal;
 
-  const entrada = audioCtx.createGain();
-  entrada.gain.value = 0.5;
+  if (efectoActual === "rock") {
+    const base = p.nota / 2;
+    const entrada = audioCtx.createGain();
+    entrada.gain.value = 0.5;
 
-  const distorsion = audioCtx.createWaveShaper();
-  distorsion.curve = CURVA_DISTORSION;
-  distorsion.oversample = "4x";
+    const distorsion = audioCtx.createWaveShaper();
+    distorsion.curve = CURVA_DISTORSION;
+    distorsion.oversample = "4x";
 
-  // Los filtros imitan el altavoz de un amplificador
-  const graves = audioCtx.createBiquadFilter();
-  graves.type = "highpass";
-  graves.frequency.value = 90;
-  const agudos = audioCtx.createBiquadFilter();
-  agudos.type = "lowpass";
-  agudos.frequency.value = 3200;
+    const graves = audioCtx.createBiquadFilter();
+    graves.type = "highpass";
+    graves.frequency.value = 90;
+    const agudos = audioCtx.createBiquadFilter();
+    agudos.type = "lowpass";
+    agudos.frequency.value = 3200;
 
-  // Golpe de púa fuerte y luego el acorde sostenido
-  const ganancia = audioCtx.createGain();
-  ganancia.gain.setValueAtTime(0.0001, inicio);
-  ganancia.gain.exponentialRampToValueAtTime(0.5, inicio + 0.008);
-  ganancia.gain.exponentialRampToValueAtTime(0.2, inicio + 0.25);
-  ganancia.gain.exponentialRampToValueAtTime(0.0001, inicio + duracion);
+    gananciaPrincipal = audioCtx.createGain();
+    gananciaPrincipal.gain.setValueAtTime(0.0001, inicio);
+    gananciaPrincipal.gain.exponentialRampToValueAtTime(0.45, inicio + 0.01);
 
-  // Nota base, quinta y octava
-  [1, 1.4983, 2].forEach(function (multiplo, i) {
-    const cuerda = audioCtx.createOscillator();
-    cuerda.type = "sawtooth";
-    cuerda.frequency.value = base * multiplo;
-    cuerda.detune.value = (i - 1) * 5;
-    cuerda.connect(entrada);
-    cuerda.start(inicio);
-    cuerda.stop(inicio + duracion);
-  });
+    [1, 1.4983, 2].forEach(function (multiplo, i) {
+      const cuerda = audioCtx.createOscillator();
+      cuerda.type = "sawtooth";
+      cuerda.frequency.value = base * multiplo;
+      cuerda.detune.value = (i - 1) * 5;
+      cuerda.connect(entrada);
+      cuerda.start(inicio);
+      osciladores.push(cuerda);
+    });
 
-  entrada.connect(distorsion);
-  distorsion.connect(graves);
-  graves.connect(agudos);
-  agudos.connect(ganancia);
-  conectarSalida(ganancia, p.x);
+    entrada.connect(distorsion);
+    distorsion.connect(graves);
+    graves.connect(agudos);
+    agudos.connect(gananciaPrincipal);
+  } else {
+    // Sintetizador
+    const filtro = audioCtx.createBiquadFilter();
+    filtro.type = "lowpass";
+    filtro.frequency.setValueAtTime(p.nota * 6, inicio);
+
+    gananciaPrincipal = audioCtx.createGain();
+    gananciaPrincipal.gain.setValueAtTime(0.0001, inicio);
+    gananciaPrincipal.gain.exponentialRampToValueAtTime(0.9, inicio + 0.05);
+
+    const voces = [
+      ["triangle", 1, -7, 0.25],
+      ["triangle", 1, 7, 0.25],
+      ["sine", 0.5, 0, 0.2]
+    ];
+    voces.forEach(function (voz) {
+      const oscilador = audioCtx.createOscillator();
+      const volumen = audioCtx.createGain();
+      oscilador.type = voz[0];
+      oscilador.frequency.value = p.nota * voz[1];
+      oscilador.detune.value = voz[2];
+      volumen.gain.value = voz[3];
+      oscilador.connect(volumen);
+      volumen.connect(filtro);
+      oscilador.start(inicio);
+      osciladores.push(oscilador);
+    });
+    filtro.connect(gananciaPrincipal);
+  }
+
+  conectarSalida(gananciaPrincipal, p.x);
+
+  notaActiva = {
+    gain: gananciaPrincipal,
+    osciladores,
+    startTime: inicio,
+    planeta: p
+  };
 }
 
-// Sintetizador: dos ondas ligeramente desafinadas y un bajo suave
-function notaSinte(p) {
-  const inicio = audioCtx.currentTime;
-  const duracion = PULSO * 6; // seis pulsos de la canción
+function soltarNota() {
+  if (!notaActiva || !audioCtx) return;
 
-  const filtro = audioCtx.createBiquadFilter();
-  filtro.type = "lowpass";
-  filtro.frequency.setValueAtTime(p.nota * 6, inicio);
-  filtro.frequency.exponentialRampToValueAtTime(p.nota * 1.5, inicio + duracion);
+  const ahora = audioCtx.currentTime;
+  const g = notaActiva.gain;
 
-  const ganancia = audioCtx.createGain();
-  ganancia.gain.setValueAtTime(0.0001, inicio);
-  ganancia.gain.exponentialRampToValueAtTime(1, inicio + 0.04);
-  ganancia.gain.exponentialRampToValueAtTime(0.0001, inicio + duracion);
+  // Fade out suave
+  g.gain.cancelScheduledValues(ahora);
+  g.gain.setValueAtTime(g.gain.value, ahora);
+  g.gain.exponentialRampToValueAtTime(0.0001, ahora + 0.35);
 
-  // [forma de onda, multiplicador de la nota, desafinación, volumen]
-  const voces = [
-    ["triangle", 1, -7, 0.25],
-    ["triangle", 1, 7, 0.25],
-    ["sine", 0.5, 0, 0.2]
-  ];
-  voces.forEach(function (voz) {
-    const oscilador = audioCtx.createOscillator();
-    const volumen = audioCtx.createGain();
-    oscilador.type = voz[0];
-    oscilador.frequency.value = p.nota * voz[1];
-    // La afinación cae un poco al final, como una cinta ralentizada
-    oscilador.detune.setValueAtTime(voz[2], inicio);
-    oscilador.detune.linearRampToValueAtTime(voz[2] - 25, inicio + duracion);
-    volumen.gain.value = voz[3];
-    oscilador.connect(volumen);
-    volumen.connect(filtro);
-    oscilador.start(inicio);
-    oscilador.stop(inicio + duracion);
+  // Detener osciladores un poco después
+  notaActiva.osciladores.forEach(osc => {
+    try { osc.stop(ahora + 0.4); } catch (_) {}
   });
-  filtro.connect(ganancia);
-  conectarSalida(ganancia, p.x);
-}
 
-// En pantallas táctiles el audio se habilita al levantar el dedo
-canvas.addEventListener("pointerup", prepararAudio);
+  notaActiva = null;
+}
 
 // ---------- 10. Menú de volumen ----------
 const btnVolumen = document.getElementById("btnVolumen");
@@ -632,14 +598,10 @@ function ajustarVolumenEfectos() {
 
 volMusica.addEventListener("input", ajustarVolumenMusica);
 volEfectos.addEventListener("input", ajustarVolumenEfectos);
-
-// Aplica los valores iniciales (el navegador puede recordarlos al recargar)
 ajustarVolumenMusica();
 ajustarVolumenEfectos();
 
-// ---------- 11. Selección de canción y efecto ----------
-// Canciones de la carpeta "musica.mp3". El navegador no puede leer la carpeta
-// por sí solo: para añadir otra, copia el archivo y agrega una línea aquí.
+// ---------- 11. Canciones y efectos ----------
 const CARPETA = "musica.mp3/";
 const CANCIONES = [
   { nombre: "Funeral · Rex Mater", archivo: "Funeral_-_Rex_Mater.mp3" },
@@ -658,12 +620,9 @@ CANCIONES.forEach(function (cancion, i) {
 
 selCancion.addEventListener("change", function () {
   musica.src = CARPETA + CANCIONES[selCancion.value].archivo;
-  if (musicaActiva) {
-    musica.play().catch(function () {}); // el error se avisa abajo
-  }
+  if (musicaActiva) musica.play().catch(() => {});
 });
 
-// Si el archivo no está en la carpeta, se avisa en pantalla
 musica.addEventListener("error", function () {
   musicaActiva = false;
   btnMusica.textContent = "Música: apagada";
@@ -672,8 +631,12 @@ musica.addEventListener("error", function () {
 
 selEfecto.addEventListener("change", function () {
   efectoActual = selEfecto.value;
-  // Nota de muestra para escuchar el efecto elegido
-  reproducirNota({ nota: TONICA, x: ancho / 2 });
+  // Muestra corta al cambiar (no sostenida)
+  if (prepararAudio()) {
+    const p = { nota: TONICA, x: ancho / 2 };
+    iniciarNotaSostenida(p);
+    setTimeout(soltarNota, 600);
+  }
 });
 efectoActual = selEfecto.value || "rock";
 
